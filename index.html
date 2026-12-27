@@ -162,75 +162,164 @@ function deletePlayer(id){if(!confirm('이 선수를 삭제할까요?'))return;d
 function filterPlayers(f,b){playerFilter=f;document.querySelectorAll('#players .chip').forEach(x=>x.classList.remove('active'));b.classList.add('active');renderPlayers()}
 function renderPlayers(){let arr=db.players.filter(p=>playerFilter==='ALL'||p.gender===playerFilter);$('playerCount').textContent=db.players.length+'명';$('playerList').innerHTML=arr.length?arr.map(p=>`<div class="player"><div><span class="player-name">${esc(p.name)}</span><span class="tag ${p.gender==='F'?'f':'m'}">${p.gender==='F'?'여':'남'}</span><span class="tag">레벨 ${p.level}</span></div><div class="row" style="flex:0 0 auto"><button class="btn ghost small" onclick="editPlayer('${p.id}')">수정</button><button class="btn danger small" onclick="deletePlayer('${p.id}')">삭제</button></div></div>`).join(''):'<div class="empty">등록된 선수가 없습니다.</div>'}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-// 기존 pairPlayers(players) 함수를 아래 코드로 통째로 교체하세요.
-// 규칙: 혼합복식 우선, 여성-여성 고정 파트너 금지.
-// 남성이 더 많으면 남은 남성끼리 편성하고, 홀수 남성은 3인 로테이션 팀에 합류합니다.
-// 여성이 남성보다 많으면 여성-여성 파트너 없이 전원 편성이 불가능하므로 대회 생성을 중단하고 안내합니다.
 
-function pairPlayers(players){
- let males=players.filter(p=>p.gender==='M').sort((a,b)=>a.level-b.level);
- let females=players.filter(p=>p.gender==='F').sort((a,b)=>a.level-b.level);
- let teams=[];
-
- if(females.length>males.length){
-  throw Error('여성 선수가 남성 선수보다 많아 여성끼리 파트너 없이 모든 선수를 편성할 수 없습니다. 남성 선수를 추가하거나 편성 규칙을 변경해 주세요.');
- }
-
- // 1) 남녀 혼합팀을 먼저 구성합니다.
- while(females.length){
-  let f=females.shift(),best=0,bestScore=Infinity;
-  for(let i=0;i<males.length;i++){
-   let score=Math.abs(f.level+males[i].level-4);
-   if(score<bestScore){best=i;bestScore=score}
+function pairPlayers(players) {
+  if (!Array.isArray(players) || players.length < 2) {
+    throw Error('선수를 2명 이상 등록해 주세요.');
   }
-  teams.push(makeTeam(males.splice(best,1)[0],f));
- }
 
- // 2) 남은 남성은 남성끼리 편성합니다.
- while(males.length>=2){
-  let a=males.shift(),best=0,bestScore=Infinity;
-  for(let i=0;i<males.length;i++){
-   let score=Math.abs(a.level+males[i].level-4);
-   if(score<bestScore){best=i;bestScore=score}
+  const males = players.filter(p => p.gender === 'M');
+  const females = players.filter(p => p.gender === 'F');
+
+  if (males.length + females.length !== players.length) {
+    throw Error('선수 성별을 확인해 주세요.');
   }
-  teams.push(makeTeam(a,males.splice(best,1)[0]));
- }
 
- // 3) 남성 1명이 남으면 기존 혼합팀에 합류시켜 3인 로테이션으로 운영합니다.
- let leftover=males[0];
- if(leftover){
-  let mixed=teams.filter(t=>t.players.some(p=>p.gender==='F'));
-  if(!mixed.length)throw Error('남은 선수를 3인 로테이션으로 편성할 혼합팀이 없습니다.');
-  let target=mixed.reduce((best,t)=>
-   Math.abs(t.level+leftover.level-6)<Math.abs(best.level+leftover.level-6)?t:best,
-   mixed[0]
-  );
-  target.players.push(leftover);
-  target.level+=leftover.level;
-  target.rotation=0;
- }
- return teams;
+  if (females.length > males.length) {
+    throw Error('여성 선수가 남성 선수보다 많아 여성끼리 파트너 없이 편성할 수 없습니다.');
+  }
+
+  const odd = players.length % 2 === 1;
+  const teamCount = Math.floor(players.length / 2);
+
+  function lv(p) {
+    const n = Number(p.level);
+    if (!Number.isFinite(n)) throw Error('선수 급수를 확인해 주세요.');
+    return n;
+  }
+
+  function sum(team) {
+    const v = team.map(lv);
+    return team.length === 3
+      ? Math.min(...v) + Math.max(...v)
+      : v.reduce((a, b) => a + b, 0);
+  }
+
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  // 모든 팀의 합계 차이를 최소화하고
+  // 3인 팀 가운데 선수도 균형 평가에 반영
+  function evaluate(teams) {
+    const sums = teams.map(sum);
+    const avg = sums.reduce((a, b) => a + b, 0) / sums.length;
+
+    let score = sums.reduce(
+      (s, v) => s + (v - avg) ** 2,
+      0
+    );
+
+    for (const t of teams) {
+      if (t.length === 3) {
+        const v = t.map(lv).sort((a, b) => a - b);
+        const middle = v[1];
+
+        score += (middle - avg / 2) ** 2;
+      }
+    }
+
+    return score;
+  }
+
+  let best = null;
+  let bestScore = Infinity;
+
+  // 다양한 조합을 비교
+  const TRIALS = 10000;
+
+  for (let trial = 0; trial < TRIALS; trial++) {
+    let m = shuffle(males);
+    let f = shuffle(females);
+    const candidate = [];
+
+    // 홀수 인원: 3인 팀을 정확히 한 팀 구성
+    if (odd) {
+      let triple;
+
+      if (f.length > 0) {
+        triple = [m.shift(), f.shift(), m.shift()];
+      } else {
+        triple = [m.shift(), m.shift(), m.shift()];
+      }
+
+      if (triple.some(p => !p)) continue;
+      candidate.push(triple);
+    }
+
+    // 남녀 혼합팀 우선
+    while (f.length > 0) {
+      if (!m.length) break;
+      candidate.push([m.shift(), f.shift()]);
+    }
+
+    // 남은 남성은 남성끼리 편성
+    while (m.length >= 2) {
+      candidate.push([m.shift(), m.shift()]);
+    }
+
+    if (m.length || f.length) continue;
+    if (candidate.length !== teamCount) continue;
+
+    // 여성끼리 2인 파트너 금지
+    if (candidate.some(t =>
+      t.length === 2 &&
+      t.every(p => p.gender === 'F')
+    )) continue;
+
+    const score = evaluate(candidate);
+
+    if (score < bestScore) {
+      bestScore = score;
+      best = candidate.map(t => [...t]);
+    }
+  }
+
+  if (!best) {
+    throw Error('조건에 맞는 팀 편성을 만들 수 없습니다.');
+  }
+
+  // 기존 앱의 makeTeam 함수 사용
+  const result = best.map(list => {
+    const t = makeTeam(list[0], list[1]);
+
+    if (list.length === 3) {
+      t.players.push(list[2]);
+      t.rotation = 0;
+    }
+
+    t.level = sum(list);
+    return t;
+  });
+
+  // 3인 팀 개수 확인
+  const tripleCount = result.filter(
+    t => t.players.length === 3
+  ).length;
+
+  if (tripleCount !== (odd ? 1 : 0)) {
+    throw Error('3인 팀은 홀수 인원일 때 정확히 한 팀이어야 합니다.');
+  }
+
+  // 선수 중복 및 누락 확인
+  const assigned = result.flatMap(t => t.players);
+
+  if (
+    assigned.length !== players.length ||
+    new Set(assigned).size !== players.length
+  ) {
+    throw Error('선수 중복 또는 누락이 발생했습니다.');
+  }
+
+  return result;
 }
- let males=players.filter(p=>p.gender==='M').sort((a,b)=>a.level-b.level);
- let females=players.filter(p=>p.gender==='F').sort((a,b)=>a.level-b.level);
- let teams=[];
- // 남녀 혼합 복식팀을 우선 구성하고, 남은 선수는 같은 성별끼리 구성합니다.
- while(males.length&&females.length){
-  let f=females.shift(),best=0,bestScore=Infinity;
-  for(let i=0;i<males.length;i++){let score=Math.abs(f.level+males[i].level-4);if(score<bestScore){best=i;bestScore=score}}
-  teams.push(makeTeam(males.splice(best,1)[0],f));
- }
- while(males.length>=2){let a=males.shift(),best=0,score=Infinity;for(let i=0;i<males.length;i++){let v=Math.abs(a.level+males[i].level-4);if(v<score){score=v;best=i}}teams.push(makeTeam(a,males.splice(best,1)[0]))}
- while(females.length>=2){let a=females.shift(),best=0,score=Infinity;for(let i=0;i<females.length;i++){let v=Math.abs(a.level+females[i].level-4);if(v<score){score=v;best=i}}teams.push(makeTeam(a,females.splice(best,1)[0]))}
- // 홀수 인원일 때 남은 1명은 가장 레벨 차이가 적은 기존 팀에 합류해 3인 로테이션 팀이 됩니다.
- let leftover=males[0]||females[0];
- if(leftover){
-  if(!teams.length)throw Error('팀을 구성할 선수가 부족합니다.');
-  let target=teams.reduce((best,t)=>Math.abs(t.level+leftover.level-6)<Math.abs(best.level+leftover.level-6)?t:best,teams[0]);
-  target.players.push(leftover);target.level+=leftover.level;target.rotation=0;
- }
- return teams;
-}
+
+
 function makeTeam(a,b){return{id:uid(),players:[a,b],level:a.level+b.level,group:'',wins:0,for:0,against:0,get diff(){return this.for-this.against}}}
 
 /* 참가 팀 수에 맞춰 조 개수와 조별 팀 수를 자동 계산합니다. */
