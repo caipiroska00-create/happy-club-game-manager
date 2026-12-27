@@ -319,5 +319,72 @@ $('eventDate').value=new Date().toISOString().slice(0,10);renderAll();startRealt
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
 </script>
 </main>
+ <script>
+// 1. 빈 목록 때문에 화면이 멈추는 문제
+function normalize(d){
+  d=d||{};d.players=d.players||[];d.history=d.history||[];d.current=d.current||null;
+  [d.current,...d.history].forEach(e=>{if(!e)return;
+    e.teams=e.teams||[];e.groups=e.groups||[];e.knockout=e.knockout||[];e.byeTeams=e.byeTeams||[];
+    e.groups.forEach(g=>{g.teams=g.teams||[];g.matches=g.matches||[]});
+  });
+  return d;
+}
+const oldRender=renderAll;
+renderAll=function(){db=normalize(db);oldRender()};
+
+// 순위가 최신 승점을 읽도록 수정
+teamRank=g=>g.teams.map(t=>team(t.id)).sort((a,b)=>b.wins-a.wins||(b.for-b.against)-(a.for-a.against)||b.for-a.for);
+
+// 2. 점수는 해당 경기만 서버에 반영
+submitScore=function(id,silent=false){
+  const a=$(id+'_a').value,b=$(id+'_b').value;
+  if(a===''||b===''||!Number.isInteger(+a)||!Number.isInteger(+b)||+a<0||+b<0||+a===+b){toast('점수를 확인해 주세요. 동점은 저장할 수 없습니다.');return}
+  const apply=d=>{
+    const e=d.current;if(!e)return false;
+    const all=e.groups.flatMap(g=>g.matches);
+    const m=[...all,...e.knockout].find(x=>x.id===id);if(!m)return false;
+    m.sa=+a;m.sb=+b;m.done=true;
+    e.teams.forEach(t=>{t.wins=0;t.for=0;t.against=0});
+    all.filter(x=>x.done).forEach(x=>{
+      const A=e.teams.find(t=>t.id===x.a),B=e.teams.find(t=>t.id===x.b);
+      A.for+=+x.sa;A.against+=+x.sb;B.for+=+x.sb;B.against+=+x.sa;
+      if(+x.sa>+x.sb)A.wins++;else B.wins++;
+    });
+    return true;
+  };
+  const ok=()=>{if(!silent)toast('점수가 저장되었습니다.')};
+  if(cloudReady&&cloudRef){
+    cloudRef.transaction(d=>{if(!d)return d;return apply(normalize(d))?d:undefined})
+      .then(r=>r.committed?ok():toast('저장하지 못했습니다.'))
+      .catch(e=>setSyncStatus('저장 실패: '+e.message,'#c33b46'));
+  }else if(apply(db)){save();ok()}
+};
+
+// 3. 순번·코트 배정 (최대 4코트, 팀 중복 없음)
+function scheduleMatches(groups){
+  let pending=groups.flatMap(g=>g.matches),last={},slot=0;
+  while(pending.length){
+    const busy=new Set();let court=0;
+    for(const rested of [true,false])for(const m of [...pending]){
+      if(court>=4||busy.has(m.a)||busy.has(m.b))continue;
+      if(rested&&(last[m.a]===slot-1||last[m.b]===slot-1))continue;
+      m.slot=slot;m.court=++court;
+      [m.a,m.b].forEach(t=>{busy.add(t);last[t]=slot});
+      pending.splice(pending.indexOf(m),1);
+    }
+    slot++;
+  }
+  groups.forEach(g=>g.matches.sort((x,y)=>x.slot-y.slot));
+}
+const oldCreate=createTournament;
+createTournament=function(){
+  const before=db.current&&db.current.id;
+  oldCreate();
+  if(db.current&&db.current.id!==before){scheduleMatches(db.current.groups);save()}
+};
+
+renderAll();
+if(!cloudRef)startRealtimeSync();
+ </script>
 </body>
 </html>
