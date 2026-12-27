@@ -169,6 +169,7 @@ function filterPlayers(f,b){playerFilter=f;document.querySelectorAll('#players .
 function renderPlayers(){let arr=db.players.filter(p=>playerFilter==='ALL'||p.gender===playerFilter);$('playerCount').textContent=db.players.length+'명';$('playerList').innerHTML=arr.length?arr.map(p=>`<div class="player"><div><span class="player-name">${esc(p.name)}</span><span class="tag ${p.gender==='F'?'f':'m'}">${p.gender==='F'?'여':'남'}</span><span class="tag">레벨 ${p.level}</span></div><div class="row" style="flex:0 0 auto"><button class="btn ghost small" onclick="editPlayer('${p.id}')">수정</button><button class="btn danger small" onclick="deletePlayer('${p.id}')">삭제</button></div></div>`).join(''):'<div class="empty">등록된 선수가 없습니다.</div>'}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
+
 function pairPlayers(players) {
   if (!Array.isArray(players) || players.length < 2) {
     throw Error('선수를 2명 이상 등록해 주세요.');
@@ -183,76 +184,84 @@ function pairPlayers(players) {
 
   function shuffle(arr) {
     const a = [...arr];
-
     for (let i = a.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [a[i], a[j]] = [a[j], a[i]];
     }
-
     return a;
   }
 
-  function evaluate(teams) {
-    if (!teams.length) return Infinity;
+  function makeBalancedPairs(arr) {
+    const list = shuffle(arr);
+    const pairs = [];
 
-    const sums = teams.map(t =>
-      Number(t[0].level) + Number(t[1].level)
-    );
-
-    const avg = sums.reduce((a, b) => a + b, 0) / sums.length;
-
-    return sums.reduce((s, v) => s + Math.pow(v - avg, 2), 0);
-  }
-
-  let best = null;
-  let bestScore = Infinity;
-  let bestWaiting = [];
-
-  // 혼합팀 우선 구성 후 남자 선수끼리 팀 구성
-  for (let trial = 0; trial < 20000; trial++) {
-
-    const m = shuffle(males);
-    const f = shuffle(females);
-
-    const candidate = [];
-
-    // 1. 남녀 혼합 복식 우선
-    while (f.length > 0 && m.length > 0) {
-      candidate.push([m.pop(), f.pop()]);
+    while (list.length >= 2) {
+      pairs.push([list.pop(), list.pop()]);
     }
 
-    // 2. 남는 남자 선수끼리 복식 구성
-    while (m.length >= 2) {
-      candidate.push([m.pop(), m.pop()]);
-    }
-
-    // 3. 남는 선수는 대기
-    const waiting = [...m, ...f];
-
-    if (!candidate.length) continue;
-
-    // 4. 레벨 합계 균형 평가
-    const score = evaluate(candidate);
-
-    if (score < bestScore) {
-      bestScore = score;
-      best = candidate.map(t => [...t]);
-      bestWaiting = [...waiting];
-    }
+    return { pairs, waiting: list };
   }
 
-  if (!best) {
-    throw Error('팀 편성에 실패했습니다.');
+  function balanceTeams(teams) {
+    if (teams.length < 2) return teams;
+
+    let best = teams;
+    let bestScore = Infinity;
+
+    for (let trial = 0; trial < 5000; trial++) {
+      const shuffled = shuffle(teams);
+      const sums = shuffled.map(
+        p => Number(p[0].level) + Number(p[1].level)
+      );
+
+      const avg = sums.reduce((a, b) => a + b, 0) / sums.length;
+      const score = sums.reduce(
+        (s, v) => s + Math.pow(v - avg, 2), 0
+      );
+
+      if (score < bestScore) {
+        bestScore = score;
+        best = shuffled;
+      }
+    }
+
+    return best;
   }
+
+  const m = shuffle(males);
+  const f = shuffle(females);
+  const pairs = [];
+
+  // 1. 남녀 혼합 복식 우선
+  while (m.length > 0 && f.length > 0) {
+    pairs.push([m.pop(), f.pop()]);
+  }
+
+  // 2. 남은 남자끼리 편성
+  const maleResult = makeBalancedPairs(m);
+  pairs.push(...maleResult.pairs);
+
+  // 3. 남은 여자끼리 편성
+  const femaleResult = makeBalancedPairs(f);
+  pairs.push(...femaleResult.pairs);
+
+  // 4. 레벨 합계 균형
+  const balanced = balanceTeams(pairs);
 
   // 5. 최종 팀 생성
-  const result = best.map(t => makeTeam(t[0], t[1]));
+  const result = balanced.map(
+    p => makeTeam(p[0], p[1])
+  );
 
-  // 대기 선수 정보 보관
-  result.waitingPlayers = bestWaiting;
+  // 6. 대기 선수 보관
+  result.waitingPlayers = [
+    ...maleResult.waiting,
+    ...femaleResult.waiting
+  ];
 
   return result;
 }
+
 function makeTeam(a,b){return{id:uid(),players:[a,b],level:a.level+b.level,group:'',wins:0,for:0,against:0,get diff(){return this.for-this.against}}}
 
 /* 참가 팀 수에 맞춰 조 개수와 조별 팀 수를 자동 계산합니다. */
