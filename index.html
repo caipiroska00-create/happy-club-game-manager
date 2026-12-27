@@ -233,50 +233,84 @@ function pairPlayers(players) {
   // 다양한 조합을 비교
   const TRIALS = 10000;
 
-  for (let trial = 0; trial < TRIALS; trial++) {
-    let m = shuffle(males);
-    let f = shuffle(females);
+
+function pairPlayers(players) {
+  if (!Array.isArray(players) || players.length < 2) {
+    throw Error('선수를 2명 이상 등록해 주세요.');
+  }
+
+  const males = players.filter(p => p.gender === 'M');
+  const females = players.filter(p => p.gender === 'F');
+
+  if (males.length + females.length !== players.length) {
+    throw Error('선수 성별을 확인해 주세요.');
+  }
+
+  if (females.length > males.length) {
+    throw Error('여성 선수가 남성 선수보다 많아 여성끼리 파트너 없이 편성할 수 없습니다.');
+  }
+
+  function level(p) {
+    const n = Number(p.level);
+    if (!Number.isFinite(n)) {
+      throw Error('선수 급수를 확인해 주세요.');
+    }
+    return n;
+  }
+
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function evaluate(teams) {
+    const sums = teams.map(t =>
+      level(t[0]) + level(t[1])
+    );
+
+    const avg = sums.reduce((a, b) => a + b, 0) / sums.length;
+
+    return sums.reduce(
+      (score, v) => score + (v - avg) ** 2,
+      0
+    );
+  }
+
+  let best = null;
+  let bestScore = Infinity;
+  let bestWaiting = null;
+
+  for (let trial = 0; trial < 20000; trial++) {
+    const m = shuffle(males);
+    const f = shuffle(females);
     const candidate = [];
 
-    // 홀수 인원: 3인 팀을 정확히 한 팀 구성
-    if (odd) {
-      let triple;
-
-      if (f.length > 0) {
-        triple = [m.shift(), f.shift(), m.shift()];
-      } else {
-        triple = [m.shift(), m.shift(), m.shift()];
-      }
-
-      if (triple.some(p => !p)) continue;
-      candidate.push(triple);
-    }
-
-    // 남녀 혼합팀 우선
     while (f.length > 0) {
-      if (!m.length) break;
-      candidate.push([m.shift(), f.shift()]);
+      candidate.push([m.pop(), f.pop()]);
     }
 
-    // 남은 남성은 남성끼리 편성
     while (m.length >= 2) {
-      candidate.push([m.shift(), m.shift()]);
+      candidate.push([m.pop(), m.pop()]);
     }
 
-    if (m.length || f.length) continue;
-    if (candidate.length !== teamCount) continue;
+    const waiting = m.length === 1 ? m[0] : null;
 
-    // 여성끼리 2인 파트너 금지
-    if (candidate.some(t =>
-      t.length === 2 &&
-      t.every(p => p.gender === 'F')
-    )) continue;
+    const assigned = candidate.flat();
+    const expectedCount = players.length - (players.length % 2);
+
+    if (assigned.length !== expectedCount) continue;
+    if (new Set(assigned).size !== expectedCount) continue;
 
     const score = evaluate(candidate);
 
     if (score < bestScore) {
       bestScore = score;
       best = candidate.map(t => [...t]);
+      bestWaiting = waiting;
     }
   }
 
@@ -284,41 +318,12 @@ function pairPlayers(players) {
     throw Error('조건에 맞는 팀 편성을 만들 수 없습니다.');
   }
 
-  // 기존 앱의 makeTeam 함수 사용
-  const result = best.map(list => {
-    const t = makeTeam(list[0], list[1]);
+  const result = best.map(t => makeTeam(t[0], t[1]));
 
-    if (list.length === 3) {
-      t.players.push(list[2]);
-      t.rotation = 0;
-    }
-
-    t.level = sum(list);
-    return t;
-  });
-
-  // 3인 팀 개수 확인
-  const tripleCount = result.filter(
-    t => t.players.length === 3
-  ).length;
-
-  if (tripleCount !== (odd ? 1 : 0)) {
-    throw Error('3인 팀은 홀수 인원일 때 정확히 한 팀이어야 합니다.');
-  }
-
-  // 선수 중복 및 누락 확인
-  const assigned = result.flatMap(t => t.players);
-
-  if (
-    assigned.length !== players.length ||
-    new Set(assigned).size !== players.length
-  ) {
-    throw Error('선수 중복 또는 누락이 발생했습니다.');
-  }
+  result.waitingPlayer = bestWaiting;
 
   return result;
 }
-
 
 function makeTeam(a,b){return{id:uid(),players:[a,b],level:a.level+b.level,group:'',wins:0,for:0,against:0,get diff(){return this.for-this.against}}}
 
