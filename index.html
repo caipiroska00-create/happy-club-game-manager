@@ -420,12 +420,33 @@ function scheduleMatches(groups){
   }
   groups.forEach(g=>g.matches.sort((x,y)=>x.slot-y.slot));
 }
-const oldCreate=createTournament;
-createTournament=function(){
-  const before=db.current&&db.current.id;
-  oldCreate();
-  if(db.current&&db.current.id!==before){scheduleMatches(db.current.groups);save()}
+
+const oldCreate = createTournament;
+
+createTournament = function () {
+  try {
+    if (!Array.isArray(db.players) || db.players.length < 16) {
+      toast('선수 16명 이상 등록해 주세요.');
+      return;
+    }
+
+    const before = db.current?.id || null;
+
+    oldCreate();
+
+    if (db.current && db.current.id !== before) {
+      scheduleMatches(db.current.groups);
+      save();
+      renderAll();
+      showPage('matches');
+      toast('대회 생성 및 저장 완료!');
+    }
+  } catch (error) {
+    console.error('대회 생성 오류:', error);
+    toast('대회 생성 오류: ' + error.message);
+  }
 };
+
 
 renderAll();
 if(!cloudRef)startRealtimeSync();
