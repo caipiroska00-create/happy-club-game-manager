@@ -250,11 +250,21 @@ function pairPlayers(players) {
     throw Error('여성 선수가 남성 선수보다 많아 여성끼리 파트너 없이 편성할 수 없습니다.');
   }
 
+function pairPlayers(players) {
+  if (!Array.isArray(players) || players.length < 2) {
+    throw Error('선수를 2명 이상 등록해 주세요.');
+  }
+
+  const males = players.filter(p => p.gender === 'M');
+  const females = players.filter(p => p.gender === 'F');
+
+  if (females.length > males.length) {
+    throw Error('여성 선수가 남성 선수보다 많습니다.');
+  }
+
   function level(p) {
     const n = Number(p.level);
-    if (!Number.isFinite(n)) {
-      throw Error('선수 급수를 확인해 주세요.');
-    }
+    if (!Number.isFinite(n)) throw Error('선수 급수를 확인해 주세요.');
     return n;
   }
 
@@ -268,16 +278,9 @@ function pairPlayers(players) {
   }
 
   function evaluate(teams) {
-    const sums = teams.map(t =>
-      level(t[0]) + level(t[1])
-    );
-
-    const avg = sums.reduce((a, b) => a + b, 0) / sums.length;
-
-    return sums.reduce(
-      (score, v) => score + (v - avg) ** 2,
-      0
-    );
+    const sums = teams.map(t => level(t[0]) + level(t[1]));
+    const avg = sums.reduce((a,b) => a+b, 0) / sums.length;
+    return sums.reduce((s,v) => s + (v-avg)**2, 0);
   }
 
   let best = null;
@@ -298,13 +301,6 @@ function pairPlayers(players) {
     }
 
     const waiting = m.length === 1 ? m[0] : null;
-
-    const assigned = candidate.flat();
-    const expectedCount = players.length - (players.length % 2);
-
-    if (assigned.length !== expectedCount) continue;
-    if (new Set(assigned).size !== expectedCount) continue;
-
     const score = evaluate(candidate);
 
     if (score < bestScore) {
@@ -314,12 +310,9 @@ function pairPlayers(players) {
     }
   }
 
-  if (!best) {
-    throw Error('조건에 맞는 팀 편성을 만들 수 없습니다.');
-  }
+  if (!best) throw Error('팀 편성에 실패했습니다.');
 
   const result = best.map(t => makeTeam(t[0], t[1]));
-
   result.waitingPlayer = bestWaiting;
 
   return result;
