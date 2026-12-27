@@ -177,62 +177,82 @@ function pairPlayers(players) {
   const males = players.filter(p => p.gender === 'M');
   const females = players.filter(p => p.gender === 'F');
 
-  if (females.length > males.length) {
-    throw Error('여성 선수가 남성 선수보다 많습니다.');
+  if (males.length + females.length !== players.length) {
+    throw Error('선수 성별 정보를 확인해 주세요.');
   }
 
   function shuffle(arr) {
     const a = [...arr];
+
     for (let i = a.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [a[i], a[j]] = [a[j], a[i]];
     }
+
     return a;
   }
 
   function evaluate(teams) {
+    if (!teams.length) return Infinity;
+
     const sums = teams.map(t =>
       Number(t[0].level) + Number(t[1].level)
     );
-    const avg = sums.reduce((a,b) => a+b, 0) / sums.length;
-    return sums.reduce((s,v) => s + (v-avg)**2, 0);
+
+    const avg = sums.reduce((a, b) => a + b, 0) / sums.length;
+
+    return sums.reduce((s, v) => s + Math.pow(v - avg, 2), 0);
   }
 
   let best = null;
   let bestScore = Infinity;
-  let bestWaiting = null;
+  let bestWaiting = [];
 
+  // 혼합팀 우선 구성 후 남자 선수끼리 팀 구성
   for (let trial = 0; trial < 20000; trial++) {
+
     const m = shuffle(males);
     const f = shuffle(females);
+
     const candidate = [];
 
-    while (f.length > 0) {
+    // 1. 남녀 혼합 복식 우선
+    while (f.length > 0 && m.length > 0) {
       candidate.push([m.pop(), f.pop()]);
     }
 
+    // 2. 남는 남자 선수끼리 복식 구성
     while (m.length >= 2) {
       candidate.push([m.pop(), m.pop()]);
     }
 
-    const waiting = m.length ? m[0] : null;
+    // 3. 남는 선수는 대기
+    const waiting = [...m, ...f];
+
+    if (!candidate.length) continue;
+
+    // 4. 레벨 합계 균형 평가
     const score = evaluate(candidate);
 
     if (score < bestScore) {
       bestScore = score;
       best = candidate.map(t => [...t]);
-      bestWaiting = waiting;
+      bestWaiting = [...waiting];
     }
   }
 
-  if (!best) throw Error('팀 편성에 실패했습니다.');
+  if (!best) {
+    throw Error('팀 편성에 실패했습니다.');
+  }
 
+  // 5. 최종 팀 생성
   const result = best.map(t => makeTeam(t[0], t[1]));
-  result.waitingPlayer = bestWaiting;
+
+  // 대기 선수 정보 보관
+  result.waitingPlayers = bestWaiting;
 
   return result;
 }
-
 function makeTeam(a,b){return{id:uid(),players:[a,b],level:a.level+b.level,group:'',wins:0,for:0,against:0,get diff(){return this.for-this.against}}}
 
 /* 참가 팀 수에 맞춰 조 개수와 조별 팀 수를 자동 계산합니다. */
