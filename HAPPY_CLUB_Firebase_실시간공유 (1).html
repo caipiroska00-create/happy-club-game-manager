@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#173b67">
+<meta name="description" content="HAPPY CLUB Badminton Tournament Manager">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Happy Club Game Manager</title>
+<style>
+:root{--navy:#173b67;--blue:#2768ad;--pale:#edf4fb;--ink:#182433;--muted:#718096;--line:#e5eaf0;--bg:#fff;--green:#16845b;--red:#c33b46;--orange:#b96b12;--shadow:0 5px 20px rgba(23,59,103,.08)}
+*{box-sizing:border-box}html,body{margin:0;background:#f7f9fc;color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif;font-size:15px}button,input,select{font:inherit}button{cursor:pointer;border:0}#app{max-width:760px;margin:auto;min-height:100dvh;background:#fff;padding-bottom:88px}
+header{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line);padding:12px 16px;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px}.logo{width:38px;height:38px;border-radius:12px;background:var(--navy);display:grid;place-items:center;color:#fff;font-size:20px}.brand b{display:block;font-size:15px;letter-spacing:.2px}.brand small{display:block;color:var(--blue);font-weight:800;font-size:10px;letter-spacing:1.2px}
+.btn{border-radius:11px;padding:11px 14px;background:var(--navy);color:#fff;font-weight:700}.btn.secondary{background:var(--pale);color:var(--navy)}.btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--line)}.btn.danger{background:#fff0f0;color:var(--red)}.btn.small{padding:7px 10px;font-size:12px;border-radius:8px}.btn:disabled{opacity:.4;cursor:not-allowed}
+main{padding:16px}.page{display:none}.page.active{display:block}.welcome{padding:24px 4px 14px}.eyebrow{font-size:11px;letter-spacing:1.5px;color:var(--blue);font-weight:900}.welcome h1{font-size:27px;line-height:1.25;color:var(--navy);margin:8px 0}.welcome p{color:var(--muted);margin:0}
+.card{background:#fff;border:1px solid var(--line);border-radius:17px;padding:16px;margin:12px 0;box-shadow:var(--shadow)}.card h3{font-size:16px;margin:0 0 12px}.section-head{display:flex;align-items:center;justify-content:space-between;margin:8px 0 12px}.section-head h2{font-size:20px;margin:0;color:var(--navy)}.muted{color:var(--muted)}.tiny{font-size:12px;color:var(--muted)}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:var(--pale);border-radius:13px;padding:13px}.stat strong{font-size:23px;color:var(--navy);display:block}.stat span{font-size:12px;color:var(--muted)}
+label{display:block;font-size:12px;font-weight:750;color:#526174;margin:10px 0 6px}input,select{width:100%;padding:12px;border:1px solid #dce3ec;border-radius:10px;background:#fff;color:var(--ink);outline:none}input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 3px #2768ad18}.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.form-actions{display:flex;gap:8px;margin-top:14px}.form-actions>*{flex:1}
+.tabs{display:flex;gap:7px;overflow:auto;padding:2px 0 10px}.chip{white-space:nowrap;padding:8px 12px;border-radius:20px;background:#f1f4f8;color:#526174;font-size:12px;font-weight:700}.chip.active{background:var(--navy);color:#fff}
+.player{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line);gap:8px}.player:last-child{border:0}.player-name{font-weight:750}.tag{display:inline-block;border-radius:7px;padding:4px 7px;font-size:11px;font-weight:800;background:#eef3fa;color:var(--navy);margin-left:4px}.tag.f{background:#fff0f3;color:#b13b61}.tag.m{background:#eaf3ff;color:#2768ad}
+.notice{padding:12px;border-radius:12px;background:#fff8e9;color:#85550e;font-size:12px;line-height:1.5}.empty{padding:28px 12px;text-align:center;color:var(--muted);font-size:13px}
+.match{border:1px solid var(--line);border-radius:13px;padding:12px;margin:9px 0}.match-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}.court{font-size:11px;font-weight:900;padding:5px 8px;border-radius:7px}.c1{background:#e8f1ff;color:#1e5ba7}.c2{background:#e7f7ef;color:#14744d}.c3{background:#fff2df;color:#9a5b0b}.c4{background:#f4eaff;color:#7543a5}.teamline{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0}.teamline.winner{color:var(--green);font-weight:850}.teamline.loser{color:#8b96a5}.teamlabel{font-size:12px;line-height:1.35}.score{width:62px!important;text-align:center;padding:8px!important;font-weight:850}.match-actions{display:flex;justify-content:space-between;align-items:center;margin-top:8px}.result{font-size:11px;font-weight:800;color:var(--green)}
+table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:9px 5px;border-bottom:1px solid var(--line);text-align:center}th{color:#64748b;background:#f8fafc;font-weight:800}.ranknum{font-weight:900;color:var(--navy)}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(760px,100%);display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:30}
+nav button{background:transparent;color:#8a96a6;font-size:11px;font-weight:750;padding:6px 2px}nav button .ico{display:block;font-size:20px;margin-bottom:2px}nav button.active{color:var(--navy)}
+.login-screen{position:fixed;inset:0;background:#fff;z-index:50;display:grid;place-items:center;padding:24px}.login-box{width:min(420px,100%)}.login-logo{width:70px;height:70px;background:var(--navy);color:#fff;border-radius:22px;display:grid;place-items:center;font-size:35px;margin-bottom:20px}
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#172b45;color:#fff;padding:11px 16px;border-radius:20px;font-size:12px;z-index:80;display:none;max-width:90%;text-align:center}
+@media(min-width:600px){main{padding:22px}.welcome h1{font-size:32px}}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+ <div class="brand"><div class="logo">🏸</div><div><b>Happy Club</b><small>GAME MANAGER</small></div></div>
+ <span id="syncStatus" class="tiny" style="font-weight:800;color:#b96b12">연결 설정 필요</span>
+ <button class="btn ghost small" onclick="logout()">로그아웃 ↗</button>
+</header>
+<main>
+<section id="home" class="page active">
+ <div class="welcome"><div class="eyebrow">BADMINTON TOURNAMENT</div><h1>Welcome to<br>HAPPY CLUB!</h1><p>Play Together, Enjoy Together.</p></div>
+ <div class="grid2">
+  <div class="stat"><strong id="statPlayers">0</strong><span>등록 선수</span></div>
+  <div class="stat"><strong id="statMatches">0</strong><span>전체 경기</span></div>
+ </div>
+ <div class="card">
+  <div class="section-head"><h2>대회 관리</h2><span class="tag">TOURNAMENT</span></div>
+  <div id="eventSummary" class="muted tiny">아직 진행 중인 대회가 없습니다.</div>
+  <label>대회 이름</label><input id="eventName" placeholder="예: HAPPY CLUB 친선대회">
+  <div class="row"><div><label>경기 날짜</label><input id="eventDate" type="date"></div><div><label>경기 시간(분)</label><select id="duration"><option>15</option><option>20</option><option>10</option></select></div></div>
+  <button class="btn" style="width:100%;margin-top:14px" onclick="createTournament()">＋ 대회 생성 및 대진표 만들기</button>
+  <p class="tiny">선수 16명 이상(최대 64명) 등록 가능. 홀수 인원은 3인 1팀으로 편성되어 경기마다 2명이 출전하고 1명이 교대합니다.</p>
+ </div>
+ <div class="card"><h3>빠른 시작</h3><div class="row"><button class="btn secondary" onclick="showPage('players')">선수 등록</button><button class="btn secondary" onclick="showPage('matches')">경기 진행</button></div></div>
+ <div class="card"><h3>대회 기록 보관</h3><div id="historyList" class="tiny muted">저장된 대회 기록이 없습니다.</div></div>
+</section>
+<section id="players" class="page">
+ <div class="section-head"><h2>선수 관리</h2><span id="playerCount" class="tag">0명</span></div>
+ <div class="card">
+  <h3 id="playerFormTitle">선수 등록</h3>
+  <input type="hidden" id="editPlayerId">
+  <label>선수 이름</label><input id="playerName" placeholder="이름 입력">
+  <div class="row"><div><label>성별</label><select id="playerGender"><option value="M">남자</option><option value="F">여자</option></select></div><div><label>레벨 (1~6)</label><select id="playerLevel"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div></div>
+  <div class="form-actions"><button class="btn" onclick="savePlayer()">저장</button><button class="btn ghost" onclick="resetPlayerForm()">초기화</button></div>
+ </div>
+ <div class="tabs"><button class="chip active" onclick="filterPlayers('ALL',this)">전체</button><button class="chip" onclick="filterPlayers('M',this)">남자</button><button class="chip" onclick="filterPlayers('F',this)">여자</button></div>
+ <div class="card"><div id="playerList"></div></div>
+</section>
+<section id="matches" class="page">
+ <div class="section-head"><h2>경기 운영</h2><span class="tag" id="matchProgress">대회 없음</span></div>
+ <div id="matchTabs" class="tabs"></div><div id="matchList"></div>
+ <div class="card"><h3>본선 토너먼트</h3><div id="knockoutList" class="tiny muted">조별리그를 먼저 진행해 주세요.</div></div>
+</section>
+<section id="ranking" class="page">
+ <div class="section-head"><h2>순위 및 결과</h2><button class="btn secondary small" onclick="shareResults()">결과 공유</button></div>
+ <div class="tabs"><button class="chip active" onclick="rankTab('groups',this)">조별 순위</button><button class="chip" onclick="rankTab('final',this)">본선 순위</button></div>
+ <div id="rankingContent" class="card"></div>
+ <div class="card"><h3>대회 결과 보관</h3><button class="btn secondary" style="width:100%" onclick="archiveTournament()">현재 대회 기록 저장</button></div>
+</section>
+</main>
+<nav>
+ <button class="active" onclick="showPage('home',this)"><span class="ico">⌂</span>홈</button>
+ <button onclick="showPage('players',this)"><span class="ico">♙</span>선수</button>
+ <button onclick="showPage('matches',this)"><span class="ico">🏸</span>경기</button>
+ <button onclick="showPage('ranking',this)"><span class="ico">🏆</span>순위</button>
+</nav>
+</div>
+<div id="login" class="login-screen">
+ <div class="login-box">
+  <div class="login-logo">🏸</div><div class="eyebrow">HAPPY CLUB</div>
+  <h1 style="font-size:28px;color:#173b67;margin:8px 0">Welcome to<br>Happy Club Game Manager</h1>
+  <p class="muted">Play Together, Enjoy Together.</p>
+  <label>이름</label><input id="loginName" placeholder="회원 이름 입력">
+  <label>비밀번호</label><input id="loginPass" type="password" inputmode="numeric" placeholder="비밀번호 1234">
+  <button class="btn" style="width:100%;margin-top:18px" onclick="login()">로그인</button>
+  <p class="tiny" style="text-align:center;margin-top:15px">건강드리고 행복드리는 해피클럽</p>
+ </div>
+</div>
+<div id="toast" class="toast"></div>
+<!-- Firebase compat SDK: 실시간 공유용 -->
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script>
+// Firebase 콘솔에서 발급한 웹 앱 설정값을 아래에 입력하세요.
+// 이 값은 Firebase 프로젝트의 공개 웹 설정이며, 데이터 보호는 Realtime Database Rules로 설정합니다.
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBC2BiOXwHz7qCBkXyxYSO3Q0EheOAUHRo",
+  authDomain: "happy-club-game-manager.firebaseapp.com",
+  databaseURL: "https://happy-club-game-manager-default-rtdb.firebaseio.com/",
+  projectId: "happy-club-game-manager",
+  storageBucket: "happy-club-game-manager.firebasestorage.app",
+  messagingSenderId: "266384639233",
+  appId: "1:266384639233:web:122b5519b3fe4ed0548700",
+  measurementId: "G-MNZ6XQZNVB"
+};
+const SHARED_ROOM = 'happy-club-main'; // 모든 회원이 동일한 공유방 사용
+let cloudRef=null, applyingRemote=false, cloudReady=false;
+function setSyncStatus(message,color){const el=document.getElementById('syncStatus');if(el){el.textContent=message;el.style.color=color||'#718096';}}
+function startRealtimeSync(){
+  if(!window.firebase || FIREBASE_CONFIG.apiKey==='YOUR_API_KEY' || FIREBASE_CONFIG.projectId==='YOUR_PROJECT_ID'){
+    setSyncStatus('Firebase 설정 필요','#b96b12');return;
+  }
+  try{
+    if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
+    cloudRef=firebase.database().ref('rooms/'+SHARED_ROOM+'/data');
+    setSyncStatus('서버 연결 중…','#b96b12');
+    firebase.auth().signInAnonymously().then(()=>cloudRef.once('value')).then(snapshot=>{
+      if(snapshot.exists()){
+        applyingRemote=true;db=snapshot.val();localStorage.setItem(KEY,JSON.stringify(db));renderAll();applyingRemote=false;
+      }else{
+        return cloudRef.set(db);
+      }
+    }).then(()=>{
+      cloudReady=true;
+      cloudRef.on('value',snapshot=>{
+        if(!snapshot.exists())return;
+        const incoming=snapshot.val();
+        if(JSON.stringify(incoming)!==JSON.stringify(db)){
+          applyingRemote=true;db=incoming;localStorage.setItem(KEY,JSON.stringify(db));renderAll();applyingRemote=false;
+        }
+        setSyncStatus('실시간 공유 연결됨','#16845b');
+      },error=>setSyncStatus('동기화 오류: '+error.message,'#c33b46'));
+    }).catch(error=>{setSyncStatus('연결 실패: '+error.message,'#c33b46');console.error(error);});
+  }catch(error){setSyncStatus('Firebase 설정 확인','#c33b46');console.error(error);}
+}
+const KEY='happyClubManager_v1';
+let db=JSON.parse(localStorage.getItem(KEY)||'{"players":[],"current":null,"history":[]}');
+let playerFilter='ALL',activeGroup='all',rankingMode='groups';
+const $=id=>document.getElementById(id);
+function save(){localStorage.setItem(KEY,JSON.stringify(db));if(cloudReady&&cloudRef&&!applyingRemote)cloudRef.set(db).catch(e=>setSyncStatus('저장 실패: '+e.message,'#c33b46'));renderAll()}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function toast(s){let t=$('toast');t.textContent=s;t.style.display='block';setTimeout(()=>t.style.display='none',2200)}
+function login(){let n=$('loginName').value.trim(),p=$('loginPass').value;if(!n){toast('이름을 입력해 주세요.');return}if(p!=='1234'){toast('비밀번호를 확인해 주세요.');return}sessionStorage.setItem('hcUser',n);$('login').style.display='none';toast(n+'님 환영합니다!')}
+function logout(){sessionStorage.removeItem('hcUser');$('login').style.display='grid'}
+if(sessionStorage.getItem('hcUser'))$('login').style.display='none';
+function showPage(id,btn){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));$(id).classList.add('active');document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));if(btn)btn.classList.add('active');else [...document.querySelectorAll('nav button')].find(x=>x.getAttribute('onclick').includes("'"+id+"'"))?.classList.add('active');renderAll()}
+function resetPlayerForm(){$('editPlayerId').value='';$('playerName').value='';$('playerGender').value='M';$('playerLevel').value='1';$('playerFormTitle').textContent='선수 등록'}
+function savePlayer(){let name=$('playerName').value.trim(),gender=$('playerGender').value,level=+$('playerLevel').value,id=$('editPlayerId').value;if(!name){toast('선수 이름을 입력해 주세요.');return}if(db.players.some(p=>p.name===name&&p.id!==id)){toast('같은 이름의 선수가 있습니다.');return}if(id){let p=db.players.find(x=>x.id===id);Object.assign(p,{name,gender,level})}else db.players.push({id:uid(),name,gender,level});resetPlayerForm();save();toast('선수 정보가 저장되었습니다.')}
+function editPlayer(id){let p=db.players.find(x=>x.id===id);$('editPlayerId').value=id;$('playerName').value=p.name;$('playerGender').value=p.gender;$('playerLevel').value=p.level;$('playerFormTitle').textContent='선수 정보 수정';window.scrollTo({top:0,behavior:'smooth'})}
+function deletePlayer(id){if(!confirm('이 선수를 삭제할까요?'))return;db.players=db.players.filter(p=>p.id!==id);save()}
+function filterPlayers(f,b){playerFilter=f;document.querySelectorAll('#players .chip').forEach(x=>x.classList.remove('active'));b.classList.add('active');renderPlayers()}
+function renderPlayers(){let arr=db.players.filter(p=>playerFilter==='ALL'||p.gender===playerFilter);$('playerCount').textContent=db.players.length+'명';$('playerList').innerHTML=arr.length?arr.map(p=>`<div class="player"><div><span class="player-name">${esc(p.name)}</span><span class="tag ${p.gender==='F'?'f':'m'}">${p.gender==='F'?'여':'남'}</span><span class="tag">레벨 ${p.level}</span></div><div class="row" style="flex:0 0 auto"><button class="btn ghost small" onclick="editPlayer('${p.id}')">수정</button><button class="btn danger small" onclick="deletePlayer('${p.id}')">삭제</button></div></div>`).join(''):'<div class="empty">등록된 선수가 없습니다.</div>'}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function pairPlayers(players){
+ let males=players.filter(p=>p.gender==='M').sort((a,b)=>a.level-b.level);
+ let females=players.filter(p=>p.gender==='F').sort((a,b)=>a.level-b.level);
+ let teams=[];
+ // 남녀 혼합 복식팀을 우선 구성하고, 남은 선수는 같은 성별끼리 구성합니다.
+ while(males.length&&females.length){
+  let f=females.shift(),best=0,bestScore=Infinity;
+  for(let i=0;i<males.length;i++){let score=Math.abs(f.level+males[i].level-4);if(score<bestScore){best=i;bestScore=score}}
+  teams.push(makeTeam(males.splice(best,1)[0],f));
+ }
+ while(males.length>=2){let a=males.shift(),best=0,score=Infinity;for(let i=0;i<males.length;i++){let v=Math.abs(a.level+males[i].level-4);if(v<score){score=v;best=i}}teams.push(makeTeam(a,males.splice(best,1)[0]))}
+ while(females.length>=2){let a=females.shift(),best=0,score=Infinity;for(let i=0;i<females.length;i++){let v=Math.abs(a.level+females[i].level-4);if(v<score){score=v;best=i}}teams.push(makeTeam(a,females.splice(best,1)[0]))}
+ // 홀수 인원일 때 남은 1명은 가장 레벨 차이가 적은 기존 팀에 합류해 3인 로테이션 팀이 됩니다.
+ let leftover=males[0]||females[0];
+ if(leftover){
+  if(!teams.length)throw Error('팀을 구성할 선수가 부족합니다.');
+  let target=teams.reduce((best,t)=>Math.abs(t.level+leftover.level-6)<Math.abs(best.level+leftover.level-6)?t:best,teams[0]);
+  target.players.push(leftover);target.level+=leftover.level;target.rotation=0;
+ }
+ return teams;
+}
+function makeTeam(a,b){return{id:uid(),players:[a,b],level:a.level+b.level,group:'',wins:0,for:0,against:0,get diff(){return this.for-this.against}}}
+
+/* 참가 팀 수에 맞춰 조 개수와 조별 팀 수를 자동 계산합니다. */
+function splitGroups(teams){
+ let n=teams.length;
+ if(n<8||n>32)throw Error('복식 팀은 최소 8팀, 최대 32팀까지 구성할 수 있습니다.');
+ // 본선 진출팀을 최대 8팀으로 유지하기 위해 조는 최대 4개로 구성합니다.
+ let count=Math.min(4,Math.ceil(n/4));
+ let baseSize=Math.floor(n/count);
+ let extra=n%count;
+ return Array.from({length:count},(_,i)=>baseSize+(i<extra?1:0));
+}
+function createTournament(){
+ if(db.players.length<16){toast('대회 생성은 선수 16명부터 가능합니다.');return}
+ 
+ let name=$('eventName').value.trim()||'HAPPY CLUB 대회',teams,sizes;
+ try{teams=pairPlayers([...db.players]);sizes=splitGroups(teams)}catch(e){toast(e.message);return}
+ teams.sort((a,b)=>a.level-b.level);
+ let groups=sizes.map((_,i)=>({id:i,name:String.fromCharCode(65+i),teams:[],matches:[]}));
+ let gCount=groups.length;
+ // 계산된 조별 팀 수(sizes)에 맞춰 정확히 배분합니다.
+ teams.forEach((t,i)=>{
+  let gi=i%gCount;
+  if(groups[gi].teams.length>=sizes[gi]){
+   gi=groups.findIndex((g,k)=>g.teams.length<sizes[k]);
+  }
+  groups[gi].teams.push(t);
+ });
+ groups.forEach((g,gi)=>{
+  g.teams.forEach(t=>t.group=g.name);
+  let ts=g.teams,lastSlot=Array(ts.length).fill(-2),usedBySlot={};
+  // 각 팀이 서로 다른 상대와 정확히 2경기씩 진행하도록 원형 대진을 만듭니다.
+  for(let i=0;i<ts.length;i++){
+   let j=(i+1)%ts.length,slot=0;
+   while(true){
+    let used=usedBySlot[slot]||new Set();
+    if(!used.has(i)&&!used.has(j)&&lastSlot[i]<=slot-2&&lastSlot[j]<=slot-2)break;
+    slot++;
+   }
+   if(!usedBySlot[slot])usedBySlot[slot]=new Set();
+   usedBySlot[slot].add(i);usedBySlot[slot].add(j);lastSlot[i]=slot;lastSlot[j]=slot;
+   g.matches.push(Object.assign(newMatch(ts[i],ts[j],g.name,slot+1),{slot:gi*20+slot}));
+  }
+ });
+ let all=groups.flatMap(g=>g.matches);
+ all.forEach((m,i)=>{m.court=(i%4)+1});
+ db.current={id:uid(),name,date:$('eventDate').value||new Date().toISOString().slice(0,10),duration:+$('duration').value,teams,groups,knockout:[],byeTeams:[],created:new Date().toISOString()};
+ activeGroup='all';save();toast('참가 팀 수에 맞춰 조별리그 대진표가 생성되었습니다.');showPage('matches');
+}
+function newMatch(a,b,g,round){return{id:uid(),a:a.id,b:b.id,group:g,round,court:1,slot:0,sa:'',sb:'',done:false,stage:'group'}}
+function team(id){return db.current.teams.find(t=>t.id===id)}
+function matchWinner(m){if(!m.done)return null;return +m.sa>+m.sb?m.a:m.b}
+function autoSaveScore(id){let a=$(id+'_a')?.value,b=$(id+'_b')?.value;if(a!==''&&b!=='')submitScore(id,true)}
+function submitScore(id,silent=false){let m=findMatch(id),a=$(id+'_a').value,b=$(id+'_b').value;if(a===''||b===''||!Number.isInteger(+a)||!Number.isInteger(+b)||+a<0||+b<0){toast('양쪽 점수를 숫자로 입력해 주세요.');return}if(+a===+b){toast('동점은 저장할 수 없습니다. 승패가 나도록 점수를 입력해 주세요.');return}m.sa=+a;m.sb=+b;m.done=true;recalc();save();if(!silent)toast('점수가 저장되고 순위가 갱신되었습니다.')}
+function findMatch(id){return [...db.current.groups.flatMap(g=>g.matches),...(db.current.knockout||[])].find(m=>m.id===id)}
+function recalc(){let t=db.current.teams;t.forEach(x=>{x.wins=0;x.for=0;x.against=0});db.current.groups.forEach(g=>g.matches.forEach(m=>{if(m.done){let a=team(m.a),b=team(m.b);a.for+=+m.sa;a.against+=+m.sb;b.for+=+m.sb;b.against+=+m.sa;if(+m.sa>+m.sb)a.wins++;else if(+m.sb>+m.sa)b.wins++}}));if(db.current.knockout?.length)recalcKnockout()}
+function teamRank(g){return [...g.teams].sort((a,b)=>b.wins-a.wins||(b.for-b.against)-(a.for-a.against)||b.for-a.for)}
+function groupMatches(){return db.current?.groups.flatMap(g=>g.matches)||[]}
+function renderMatches(){let e=db.current;if(!e){$('matchTabs').innerHTML='';$('matchList').innerHTML='<div class="empty">홈에서 대회를 생성해 주세요.</div>';return}
+ let groups=e.groups;$('matchTabs').innerHTML='<button class="chip '+(activeGroup==='all'?'active':'')+'" onclick="selectGroup(\'all\',this)">전체</button>'+groups.map(g=>`<button class="chip ${activeGroup===g.name?'active':''}" onclick="selectGroup('${g.name}',this)">${g.name}조</button>`).join('');
+ let matches=groups.flatMap(g=>g.matches).filter(m=>activeGroup==='all'||m.group===activeGroup);$('matchList').innerHTML=matches.map(m=>matchHTML(m)).join('')||'<div class="empty">경기가 없습니다.</div>';
+ $('matchProgress').textContent=groupMatches().filter(m=>m.done).length+'/'+groupMatches().length+' 경기 완료';renderKnockout()}
+function selectGroup(g,b){activeGroup=g;renderMatches()}
+function matchHTML(m){let a=team(m.a),b=team(m.b),w=matchWinner(m),cls=['','c1','c2','c3','c4'][m.court];return `<div class="match"><div class="match-top"><span class="court ${cls}">코트 ${m.court}</span><span class="tiny">${m.group?m.group+'조 · ':''}${m.stage==='group'?'조별리그':'본선'} · ${(m.slot||0)+1}순번</span></div><div class="teamline ${w===m.a?'winner':w===m.b?'loser':''}"><span class="teamlabel">${teamMatchLabel(a,m)} ${w===m.a?'🏆':''}</span><input id="${m.id}_a" class="score" type="number" min="0" value="${m.sa}" onchange="autoSaveScore('${m.id}')" placeholder="점수"></div><div class="teamline ${w===m.b?'winner':w===m.a?'loser':''}"><span class="teamlabel">${teamMatchLabel(b,m)} ${w===m.b?'🏆':''}</span><input id="${m.id}_b" class="score" type="number" min="0" value="${m.sb}" onchange="autoSaveScore('${m.id}')" placeholder="점수"></div><div class="match-actions"><span class="result">${m.done?'✓ 결과 저장됨':''}</span><button class="btn small" onclick="submitScore('${m.id}')">점수 저장</button></div></div>`}
+function teamLabel(t){return t.players.map(p=>esc(p.name)+' ('+p.level+')').join(' / ')+' · 합계 '+t.level}
+function teamMatchLabel(t,m){
+ if(t.players.length<3)return teamLabel(t);
+ let e=db.current,all=[...(e?.groups||[]).flatMap(g=>g.matches||[]),...(e?.knockout||[])],played=0;
+ for(let x of all){if(x.id===m.id)break;if(x.a===t.id||x.b===t.id)played++}
+ let pair=[[0,1],[1,2],[2,0]][played%3],names=pair.map(i=>esc(t.players[i].name)).join(' / ');
+ return '<b>'+names+'</b> <span class="tiny">(3인 로테이션)</span>';
+}
+function buildKnockout(){
+ let e=db.current;if(!e)return;
+ if(e.groups.some(g=>g.matches.some(m=>!m.done))){toast('모든 조별리그 점수를 먼저 입력해 주세요.');return}
+ let qualifiers=[];e.groups.forEach(g=>qualifiers.push(...teamRank(g).slice(0,2)));
+ qualifiers.sort((a,b)=>b.wins-a.wins||(b.for-b.against)-(a.for-a.against)||b.for-a.for);
+ e.knockout=[];e.byeTeams=[];
+ if(qualifiers.length===4){
+   e.knockout=[[0,3],[1,2]].map((p,i)=>({...newMatch(qualifiers[p[0]],qualifiers[p[1]],'',2),stage:'knockout',round:2,court:i+1}));
+ }else if(qualifiers.length===6){
+   e.byeTeams=[qualifiers[0].id,qualifiers[1].id];
+   e.knockout=[[2,5],[3,4]].map((p,i)=>({...newMatch(qualifiers[p[0]],qualifiers[p[1]],'',1),stage:'knockout',round:1,court:i+1}));
+ }else if(qualifiers.length===8){
+   e.knockout=[[0,7],[3,4],[1,6],[2,5]].map((p,i)=>({...newMatch(qualifiers[p[0]],qualifiers[p[1]],'',1),stage:'knockout',round:1,court:i+1}));
+ }else{toast('본선 진출 팀 구성을 확인해 주세요.');return}
+ save();toast('본선 대진표가 생성되었습니다.');
+}
+function renderKnockout(){let e=db.current;if(!e||!e.knockout?.length){$('knockoutList').innerHTML='<button class="btn secondary" onclick="buildKnockout()">조별리그 순위로 본선 대진 생성</button><p class="tiny">모든 조별리그 경기를 입력한 뒤 생성하세요. 진출 팀은 각 조 1·2위입니다.</p>';return}
+ $('knockoutList').innerHTML=e.knockout.map(m=>matchHTML(m)).join('')+`<button class="btn secondary" onclick="advanceKnockout()" style="width:100%;margin-top:8px">다음 본선 라운드 생성</button>`}
+function advanceKnockout(){
+ let e=db.current,ms=e.knockout||[],rounds=[...new Set(ms.map(m=>m.round))].sort((a,b)=>a-b),round=rounds[rounds.length-1],current=ms.filter(m=>m.round===round);
+ if(!current.length||current.some(m=>!m.done)){toast('현재 본선 라운드의 모든 점수를 먼저 입력해 주세요.');return}
+ let winners=current.map(m=>team(matchWinner(m)));
+ if(round===1&&current.length===4){
+   e.knockout.push(...[[0,3],[1,2]].map((pair,i)=>({...newMatch(winners[pair[0]],winners[pair[1]],'',2),stage:'knockout',round:2,court:i+1})));
+ }else if(round===1&&current.length===2&&e.byeTeams?.length===2){
+   let bye1=team(e.byeTeams[0]),bye2=team(e.byeTeams[1]);
+   e.knockout.push({...newMatch(bye1,winners[1],'',2),stage:'knockout',round:2,court:1});
+   e.knockout.push({...newMatch(bye2,winners[0],'',2),stage:'knockout',round:2,court:2});
+ }else if(round===2&&current.length===2){
+   e.knockout.push({...newMatch(winners[0],winners[1],'',3),stage:'knockout',round:3,court:1});
+ }else if(round===3){
+   toast('본선 경기가 모두 완료되었습니다. 최종 순위를 확인하세요.');renderRanking();return;
+ }else{toast('다음 라운드를 자동 구성할 수 없습니다.');return}
+ save();toast('다음 라운드 대진이 생성되었습니다.');
+}
+function recalcKnockout(){/* knockout match totals are evaluated for final placement; group stats remain unchanged */}
+function rankTab(mode,b){rankingMode=mode;document.querySelectorAll('#ranking .chip').forEach(x=>x.classList.remove('active'));b.classList.add('active');renderRanking()}
+function renderRanking(){let e=db.current;if(!e){$('rankingContent').innerHTML='<div class="empty">대회를 생성해 주세요.</div>';return}if(rankingMode==='groups'){$('rankingContent').innerHTML=e.groups.map(g=>{let r=teamRank(g);return `<h3>${g.name}조 순위</h3><table><thead><tr><th>순위</th><th>팀</th><th>승</th><th>득실차</th><th>득점</th></tr></thead><tbody>${r.map((t,i)=>`<tr><td class="ranknum">${i+1}</td><td>${teamLabel(t)}</td><td>${t.wins}</td><td>${t.for-t.against}</td><td>${t.for}</td></tr>`).join('')}</tbody></table>`}).join('')+'<h3 style="margin-top:22px">본선 진출 제외 팀 통합 순위</h3>'+(()=>{let rest=e.groups.flatMap(g=>teamRank(g).slice(2)).sort((a,b)=>b.wins-a.wins||(b.for-b.against)-(a.for-a.against)||b.for-a.for);return rest.length?'<table><thead><tr><th>순위</th><th>조</th><th>팀</th><th>승</th><th>득실차</th><th>득점</th></tr></thead><tbody>'+rest.map((t,i)=>`<tr><td class="ranknum">${i+1}</td><td>${t.group}</td><td>${teamLabel(t)}</td><td>${t.wins}</td><td>${t.for-t.against}</td><td>${t.for}</td></tr>`).join('')+'</tbody></table>':'<p class="tiny">현재 본선 진출 제외 팀이 없습니다.</p>'})()}else{$('rankingContent').innerHTML=finalRankingHTML()}}
+function finalRankingHTML(){
+ let e=db.current,ms=e.knockout||[];
+ if(!ms.length)return '<div class="empty">본선 대진을 먼저 생성해 주세요.</div>';
+ let final=ms.find(m=>m.round===3);
+ if(!final||!final.done)return '<div class="notice">본선 점수를 입력하면 최종 순위가 자동 계산됩니다. 8개 팀 진출 시 8강 → 4강 → 결승, 4개 팀 진출 시 4강 → 결승으로 진행합니다.</div>';
+ let champ=team(matchWinner(final)),runner=team(final.a===champ.id?final.b:final.a);
+ function loser(m){return team(m.a===matchWinner(m)?m.b:m.a)}
+ function stats(t){let w=0,d=0,pts=0;ms.filter(m=>m.done&&(m.a===t.id||m.b===t.id)).forEach(m=>{let own=m.a===t.id?+m.sa:+m.sb,opp=m.a===t.id?+m.sb:+m.sa;if(own>opp)w++;d+=own-opp;pts+=own});return {w,d,pts}}
+ function ordered(round){return ms.filter(m=>m.round===round&&m.done).map(loser).sort((a,b)=>{let x=stats(a),y=stats(b);return y.w-x.w||y.d-x.d||y.pts-x.pts})}
+ let rows=[{t:champ,rank:1},{t:runner,rank:2}];
+ let semis=ordered(2);if(!semis.length)semis=ordered(1);
+ semis.forEach((t,i)=>rows.push({t,rank:3+i}));
+ if(ms.some(m=>m.round===2))ordered(1).forEach((t,i)=>rows.push({t,rank:5+i}));
+ rows=rows.sort((a,b)=>a.rank-b.rank);
+ return '<table><thead><tr><th>순위</th><th>팀</th><th>승</th><th>득실차</th><th>득점</th></tr></thead><tbody>'+rows.map(r=>{let x=stats(r.t);return `<tr><td class="ranknum">${r.rank}위</td><td>${teamLabel(r.t)}</td><td>${x.w}</td><td>${x.d}</td><td>${x.pts}</td></tr>`}).join('')+'</tbody></table><p class="tiny">본선 순위는 승수 → 득실점차 → 고득점 순으로 계산합니다. 3·4위전과 5~8위전은 진행하지 않습니다.</p>';
+}
+function shareResults(){if(!db.current){toast('진행 중인 대회가 없습니다.');return}let e=db.current,txt='🏸 '+e.name+' 경기 결과\n';e.groups.forEach(g=>{txt+='\n['+g.name+'조]\n';teamRank(g).forEach((t,i)=>txt+=(i+1)+'. '+t.players.map(p=>p.name).join('/')+' | '+t.wins+'승 | 득실 '+(t.for-t.against)+' | 득점 '+t.for+'\n')});txt+='\n[본선 순위]\n'+finalRankingText();if(navigator.share)navigator.share({title:e.name+' 결과',text:txt}).catch(()=>{});else if(navigator.clipboard){navigator.clipboard.writeText(txt).then(()=>toast('경기 결과를 복사했습니다.'))}else{prompt('결과를 복사하세요.',txt)}}
+function finalRankingText(){let h=finalRankingHTML().replace(/<[^>]*>/g,' ').replace(/&amp;/g,'&');return h}
+function archiveTournament(){if(!db.current){toast('저장할 대회가 없습니다.');return}db.history.unshift(JSON.parse(JSON.stringify(db.current)));db.current=null;save();toast('대회 기록을 보관했습니다.');showPage('home')}
+function renderHome(){let e=db.current;$('statPlayers').textContent=db.players.length;$('statMatches').textContent=e?e.groups.flatMap(g=>g.matches).length+(e.knockout?.length||0):0;$('eventSummary').textContent=e?e.name+' · '+e.date+' · '+e.teams.length+'팀':'아직 진행 중인 대회가 없습니다.';$('historyList').innerHTML=db.history.length?db.history.map(h=>`<div class="player"><span>${esc(h.name)} <span class="tiny">${h.date}</span></span><button class="btn ghost small" onclick="restoreHistory('${h.id}')">불러오기</button></div>`).join(''):'저장된 대회 기록이 없습니다.'}
+function restoreHistory(id){if(db.current&&!confirm('현재 대회를 보관하고 선택한 기록을 불러올까요?'))return;if(db.current)db.history.unshift(db.current);let i=db.history.findIndex(h=>h.id===id);db.current=db.history.splice(i,1)[0];save();showPage('home')}
+function renderAll(){renderHome();renderPlayers();if($('matches').classList.contains('active'))renderMatches();if($('ranking').classList.contains('active'))renderRanking()}
+$('eventDate').value=new Date().toISOString().slice(0,10);renderAll();startRealtimeSync();
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
+</script>
+</main>
+</body>
+</html>
