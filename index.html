@@ -171,103 +171,10 @@ function pairPlayers(players) {
   const males = players.filter(p => p.gender === 'M');
   const females = players.filter(p => p.gender === 'F');
 
-  if (males.length + females.length !== players.length) {
-    throw Error('선수 성별을 확인해 주세요.');
-  }
-
-  if (females.length > males.length) {
-    throw Error('여성 선수가 남성 선수보다 많아 여성끼리 파트너 없이 편성할 수 없습니다.');
-  }
-
-  const odd = players.length % 2 === 1;
-  const teamCount = Math.floor(players.length / 2);
-
-  function lv(p) {
-    const n = Number(p.level);
-    if (!Number.isFinite(n)) throw Error('선수 급수를 확인해 주세요.');
-    return n;
-  }
-
-  function sum(team) {
-    const v = team.map(lv);
-    return team.length === 3
-      ? Math.min(...v) + Math.max(...v)
-      : v.reduce((a, b) => a + b, 0);
-  }
-
-  function shuffle(arr) {
-    const a = [...arr];
-    for (let i = a.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [a[i], a[j]] = [a[j], a[i]];
-    }
-    return a;
-  }
-
-  // 모든 팀의 합계 차이를 최소화하고
-  // 3인 팀 가운데 선수도 균형 평가에 반영
-  function evaluate(teams) {
-    const sums = teams.map(sum);
-    const avg = sums.reduce((a, b) => a + b, 0) / sums.length;
-
-    let score = sums.reduce(
-      (s, v) => s + (v - avg) ** 2,
-      0
-    );
-
-    for (const t of teams) {
-      if (t.length === 3) {
-        const v = t.map(lv).sort((a, b) => a - b);
-        const middle = v[1];
-
-        score += (middle - avg / 2) ** 2;
-      }
-    }
-
-    return score;
-  }
-
-  let best = null;
-  let bestScore = Infinity;
-
-  // 다양한 조합을 비교
-  const TRIALS = 10000;
-
-
-function pairPlayers(players) {
-  if (!Array.isArray(players) || players.length < 2) {
-    throw Error('선수를 2명 이상 등록해 주세요.');
-  }
-
-  const males = players.filter(p => p.gender === 'M');
-  const females = players.filter(p => p.gender === 'F');
-
-  if (males.length + females.length !== players.length) {
-    throw Error('선수 성별을 확인해 주세요.');
-  }
-
-  if (females.length > males.length) {
-    throw Error('여성 선수가 남성 선수보다 많아 여성끼리 파트너 없이 편성할 수 없습니다.');
-  }
-
-function pairPlayers(players) {
-  if (!Array.isArray(players) || players.length < 2) {
-    throw Error('선수를 2명 이상 등록해 주세요.');
-  }
-
-  const males = players.filter(p => p.gender === 'M');
-  const females = players.filter(p => p.gender === 'F');
-
   if (females.length > males.length) {
     throw Error('여성 선수가 남성 선수보다 많습니다.');
   }
 
-  function level(p) {
-    const n = Number(p.level);
-    if (!Number.isFinite(n)) throw Error('선수 급수를 확인해 주세요.');
-    return n;
-  }
-
   function shuffle(arr) {
     const a = [...arr];
     for (let i = a.length - 1; i > 0; i--) {
@@ -278,7 +185,9 @@ function pairPlayers(players) {
   }
 
   function evaluate(teams) {
-    const sums = teams.map(t => level(t[0]) + level(t[1]));
+    const sums = teams.map(t =>
+      Number(t[0].level) + Number(t[1].level)
+    );
     const avg = sums.reduce((a,b) => a+b, 0) / sums.length;
     return sums.reduce((s,v) => s + (v-avg)**2, 0);
   }
@@ -300,7 +209,7 @@ function pairPlayers(players) {
       candidate.push([m.pop(), m.pop()]);
     }
 
-    const waiting = m.length === 1 ? m[0] : null;
+    const waiting = m.length ? m[0] : null;
     const score = evaluate(candidate);
 
     if (score < bestScore) {
